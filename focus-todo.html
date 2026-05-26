@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Focus</title>
+<link rel="manifest" href="focus-todo.webmanifest">
+<meta name="theme-color" content="#007aff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Focus">
+<link rel="apple-touch-icon" href="focus-icon-192.svg">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f7;
+    --bg3: #e8e8ed;
+    --text: #1c1c1e;
+    --text2: #6e6e73;
+    --text3: #aeaeb2;
+    --accent: #007aff;
+    --accent-light: #e8f0fe;
+    --danger: #ff3b30;
+    --success: #34c759;
+    --border: #d1d1d6;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --bg2: #1c1c1e;
+      --bg3: #2c2c2e;
+      --text: #ffffff;
+      --text2: #aeaeb2;
+      --text3: #636366;
+      --accent: #0a84ff;
+      --accent-light: #1c2e4a;
+      --danger: #ff453a;
+      --success: #30d158;
+      --border: #3a3a3c;
+      --shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 390px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    padding: calc(56px + env(safe-area-inset-top)) 24px 16px;
+    background: var(--bg);
+  }
+  .header h1 {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .header p {
+    font-size: 14px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  /* ── Task List ── */
+  .task-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 16px;
+  }
+
+  .task-card {
+    background: var(--bg2);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: opacity 0.2s, transform 0.15s;
+    position: relative;
+  }
+  .task-card.done { opacity: 0.5; }
+  .task-card.done .task-name { text-decoration: line-through; color: var(--text2); }
+
+  .task-check {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .task-check.checked {
+    background: var(--success);
+    border-color: var(--success);
+  }
+  .task-check.checked::after {
+    content: '';
+    width: 12px; height: 8px;
+    border-left: 2px solid white;
+    border-bottom: 2px solid white;
+    transform: rotate(-45deg) translate(1px, -1px);
+  }
+
+  .task-info { flex: 1; min-width: 0; }
+  .task-name {
+    font-size: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .task-duration {
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 3px;
+  }
+
+  .task-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .btn-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg3);
+    color: var(--text2);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background 0.15s;
+  }
+  .btn-icon:active { background: var(--border); }
+  .btn-icon.play { background: var(--accent-light); color: var(--accent); }
+  .btn-icon.del { background: transparent; color: var(--danger); }
+
+  /* ── Add Task Form ── */
+  .add-form {
+    padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+  }
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .message-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+  .message-input {
+    flex: 1;
+    height: 38px;
+    padding: 0 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg2);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .message-input:focus { border-color: var(--accent); }
+  .message-input::placeholder { color: var(--text3); font-size: 13px; }
+  .message-count {
+    font-size: 12px;
+    color: var(--text3);
+    white-space: nowrap;
+    min-width: 32px;
+    text-align: right;
+    transition: color 0.2s;
+  }
+  .message-count.near-limit { color: var(--danger); }
+  .task-input {
+    flex: 1;
+    height: 46px;
+    padding: 0 16px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg2);
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .task-input:focus { border-color: var(--accent); }
+
+  .time-display-btn {
+    height: 46px;
+    padding: 0 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg2);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    display: flex; align-items: center; gap: 6px;
+    transition: border-color 0.2s;
+  }
+  .time-display-btn:active { background: var(--bg3); }
+  .time-display-btn .clock-icon { font-size: 14px; color: var(--text2); }
+
+  .btn-add {
+    height: 46px;
+    width: 46px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+  }
+  .btn-add:active { opacity: 0.7; }
+
+  /* ── Drum Roll Picker Modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: flex-end;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .modal-sheet {
+    width: 100%;
+    max-width: 390px;
+    margin: 0 auto;
+    background: var(--bg2);
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 16px);
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+  }
+  .modal-overlay.open .modal-sheet {
+    transform: translateY(0);
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 24px 8px;
+  }
+  .modal-title { font-size: 17px; font-weight: 600; }
+  .btn-done {
+    border: none;
+    background: none;
+    color: var(--accent);
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Drum Roll */
+  .picker-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    padding: 12px 0 24px;
+    position: relative;
+  }
+  .picker-separator {
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--text2);
+    padding: 0 4px;
+    user-select: none;
+  }
+  .picker-col {
+    position: relative;
+    width: 100px;
+    height: 200px;
+    overflow: hidden;
+  }
+  .picker-col::before,
+  .picker-col::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 70px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .picker-col::before {
+    top: 0;
+    background: linear-gradient(to bottom, var(--bg2) 0%, transparent 100%);
+  }
+  .picker-col::after {
+    bottom: 0;
+    background: linear-gradient(to top, var(--bg2) 0%, transparent 100%);
+  }
+  .picker-highlight {
+    position: absolute;
+    top: 50%; left: 8px; right: 8px;
+    height: 44px;
+    transform: translateY(-50%);
+    background: var(--bg3);
+    border-radius: 10px;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .picker-items {
+    position: absolute;
+    width: 100%;
+    will-change: transform;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .picker-items:active { cursor: grabbing; }
+  .picker-item {
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--text2);
+    transition: color 0.1s, font-size 0.1s;
+    user-select: none;
+    position: relative;
+    z-index: 3;
+  }
+  .picker-item.selected {
+    color: var(--text);
+    font-size: 24px;
+    font-weight: 500;
+  }
+  .picker-label {
+    text-align: center;
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: -16px;
+    margin-bottom: 4px;
+  }
+
+  /* ── Focus Mode ── */
+  .focus-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .focus-screen.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .focus-label {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text2);
+    margin-bottom: 16px;
+  }
+  .focus-task-name {
+    font-size: 26px;
+    font-weight: 700;
+    text-align: center;
+    padding: 0 32px;
+    margin-bottom: 10px;
+    letter-spacing: -0.3px;
+    max-width: 360px;
+  }
+  .focus-message {
+    font-size: 15px;
+    color: var(--text2);
+    text-align: center;
+    padding: 0 40px;
+    margin-bottom: 36px;
+    line-height: 1.4;
+  }
+
+  /* Circular Timer */
+  .timer-ring-wrap {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    margin-bottom: 48px;
+  }
+  .timer-ring-wrap svg {
+    position: absolute;
+    top: 0; left: 0;
+    transform: rotate(-90deg);
+  }
+  .ring-bg { stroke: var(--bg3); fill: none; }
+  .ring-fg {
+    fill: none;
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s linear;
+  }
+  .timer-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .timer-time {
+    font-size: 46px;
+    font-weight: 200;
+    letter-spacing: -2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .timer-status {
+    font-size: 13px;
+    color: var(--text2);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .focus-btns {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+  .btn-focus-stop {
+    height: 52px;
+    padding: 0 28px;
+    border-radius: 26px;
+    border: 1.5px solid var(--border);
+    background: var(--bg2);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .btn-focus-pause {
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.15s;
+  }
+  .btn-focus-pause:active { opacity: 0.7; }
+
+  /* ── Completion Screen ── */
+  .complete-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .complete-screen.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+  .complete-emoji {
+    font-size: 72px;
+    margin-bottom: 24px;
+    animation: bounce 0.6s ease;
+  }
+  @keyframes bounce {
+    0% { transform: scale(0.5); opacity: 0; }
+    70% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .complete-title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .complete-sub {
+    font-size: 16px;
+    color: var(--text2);
+    text-align: center;
+    padding: 0 32px;
+    margin-bottom: 48px;
+    line-height: 1.5;
+  }
+  .btn-complete-ok {
+    height: 54px;
+    padding: 0 48px;
+    border-radius: 27px;
+    border: none;
+    background: var(--accent);
+    color: white;
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Empty state */
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px;
+    color: var(--text3);
+    gap: 12px;
+  }
+  .empty-state .icon { font-size: 48px; }
+  .empty-state p { font-size: 15px; text-align: center; line-height: 1.5; }
+
+  /* Scrollbar hide */
+  .task-list::-webkit-scrollbar { display: none; }
+  .task-list { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Section label */
+  .section-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 8px 4px 4px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Focus</h1>
+    <p id="header-sub">今日も集中しよう</p>
+  </div>
+
+  <!-- Task List -->
+  <div class="task-list" id="task-list"></div>
+
+  <!-- Add Form -->
+  <div class="add-form">
+    <div class="input-row">
+      <input class="task-input" id="task-input" type="text" placeholder="タスクを入力..." maxlength="60">
+      <button class="time-display-btn" id="open-picker">
+        <span class="clock-icon">⏱</span>
+        <span id="time-label">25分</span>
+      </button>
+      <button class="btn-add" id="btn-add">+</button>
+    </div>
+    <div class="message-row">
+      <input class="message-input" id="message-input" type="text" placeholder="応援メッセージ（任意・25文字以内）" maxlength="25">
+      <span class="message-count" id="message-count"></span>
+    </div>
+  </div>
+
+  <!-- Drum Roll Modal -->
+  <div class="modal-overlay" id="picker-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <span class="modal-title">集中時間を設定</span>
+        <button class="btn-done" id="picker-done">完了</button>
+      </div>
+      <div class="picker-container">
+        <div>
+          <div class="picker-col" id="picker-hours">
+            <div class="picker-highlight"></div>
+            <div class="picker-items" id="hours-items"></div>
+          </div>
+          <div class="picker-label">時間</div>
+        </div>
+        <div class="picker-separator">:</div>
+        <div>
+          <div class="picker-col" id="picker-mins">
+            <div class="picker-highlight"></div>
+            <div class="picker-items" id="mins-items"></div>
+          </div>
+          <div class="picker-label">分</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Focus Screen -->
+  <div class="focus-screen" id="focus-screen">
+    <div class="focus-task-name" id="focus-task-name"></div>
+    <div class="focus-message" id="focus-message"></div>
+    <div class="timer-ring-wrap">
+      <svg width="240" height="240" viewBox="0 0 240 240">
+        <circle class="ring-bg" cx="120" cy="120" r="108" stroke-width="8"/>
+        <circle class="ring-fg" id="ring-fg" cx="120" cy="120" r="108"
+          stroke-width="8"
+          stroke-dasharray="678.58"
+          stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-text">
+        <div class="timer-time" id="timer-display">00:00</div>
+        <div class="timer-status" id="timer-status">集中</div>
+      </div>
+    </div>
+    <div class="focus-btns">
+      <button class="btn-focus-stop" id="btn-stop">やめる</button>
+      <button class="btn-focus-pause" id="btn-pause">⏸</button>
+    </div>
+  </div>
+
+  <!-- Complete Screen -->
+  <div class="complete-screen" id="complete-screen">
+    <div class="complete-emoji">🎉</div>
+    <div class="complete-title">完了！</div>
+    <div class="complete-sub" id="complete-sub"></div>
+    <button class="btn-complete-ok" id="btn-complete-ok">タスク一覧に戻る</button>
+  </div>
+
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let tasks = JSON.parse(localStorage.getItem('focus-tasks') || '[]');
+let pickerHours = 0;
+let pickerMins = 25;
+let timer = {
+  taskId: null,
+  totalSecs: 0,
+  remainSecs: 0,
+  running: false,
+  interval: null,
+};
+
+function saveTasksToLS() {
+  localStorage.setItem('focus-tasks', JSON.stringify(tasks));
+}
+
+// ── Drum Roll Picker ───────────────────────────────────
+const ITEM_H = 44;
+const VISIBLE = 5;
+
+function buildPicker(el, count, pad, selected) {
+  el.innerHTML = '';
+  const pad_top = Array(Math.floor(VISIBLE/2)).fill(null);
+  const pad_bot = Array(Math.floor(VISIBLE/2)).fill(null);
+  const all = [...pad_top, ...Array.from({length: count}, (_,i) => i), ...pad_bot];
+  all.forEach(v => {
+    const div = document.createElement('div');
+    div.className = 'picker-item';
+    div.textContent = v === null ? '' : String(v).padStart(pad, '0');
+    if (v === selected) div.classList.add('selected');
+    el.appendChild(div);
+  });
+  el.style.transform = `translateY(${-selected * ITEM_H}px)`;
+}
+
+let hState, mState;
+
+function initPickerState(el, count, selected) {
+  const offset_index = selected;
+  return {
+    el, count,
+    current: selected,
+    startY: 0,
+    startOffset: -selected * ITEM_H,
+    offset: -selected * ITEM_H,
+    dragging: false,
+  };
+}
+
+function snapPicker(state) {
+  const max = state.count - 1;
+  let idx = Math.round(-state.offset / ITEM_H);
+  idx = Math.max(0, Math.min(max, idx));
+  state.current = idx;
+  state.offset = -idx * ITEM_H;
+  state.el.style.transition = 'transform 0.25s cubic-bezier(0.4,0,0.2,1)';
+  state.el.style.transform = `translateY(${state.offset}px)`;
+  updatePickerItems(state);
+  setTimeout(() => { state.el.style.transition = ''; }, 260);
+}
+
+function updatePickerItems(state) {
+  const items = state.el.querySelectorAll('.picker-item');
+  const offset_base = Math.floor(VISIBLE / 2);
+  items.forEach((item, i) => {
+    const val = i - offset_base;
+    item.classList.toggle('selected', val === state.current);
+  });
+}
+
+function attachPickerEvents(col, state, pad) {
+  let lastY = 0, vel = 0, lastTime = 0;
+
+  function onMove(y) {
+    const dy = y - state.startY;
+    state.offset = state.startOffset + dy;
+    const max = -(state.count - 1) * ITEM_H;
+    state.offset = Math.max(max - ITEM_H, Math.min(ITEM_H, state.offset));
+    state.el.style.transform = `translateY(${state.offset}px)`;
+
+    const now = Date.now();
+    vel = (y - lastY) / Math.max(1, now - lastTime) * 16;
+    lastY = y;
+    lastTime = now;
+    updatePickerItems(state);
+  }
+
+  // Mouse
+  col.addEventListener('mousedown', e => {
+    state.dragging = true;
+    state.startY = e.clientY;
+    lastY = e.clientY;
+    lastTime = Date.now();
+    state.startOffset = state.offset;
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!state.dragging) return;
+    onMove(e.clientY);
+  });
+  window.addEventListener('mouseup', () => {
+    if (!state.dragging) return;
+    state.dragging = false;
+    state.offset += vel * 3;
+    snapPicker(state);
+  });
+
+  // Touch
+  col.addEventListener('touchstart', e => {
+    state.dragging = true;
+    state.startY = e.touches[0].clientY;
+    lastY = e.touches[0].clientY;
+    lastTime = Date.now();
+    state.startOffset = state.offset;
+    e.preventDefault();
+  }, { passive: false });
+  col.addEventListener('touchmove', e => {
+    if (!state.dragging) return;
+    onMove(e.touches[0].clientY);
+    e.preventDefault();
+  }, { passive: false });
+  col.addEventListener('touchend', () => {
+    if (!state.dragging) return;
+    state.dragging = false;
+    state.offset += vel * 3;
+    snapPicker(state);
+  });
+}
+
+function openPicker() {
+  const modal = document.getElementById('picker-modal');
+  modal.classList.add('open');
+
+  const hEl = document.getElementById('hours-items');
+  const mEl = document.getElementById('mins-items');
+
+  buildPicker(hEl, 24, 2, pickerHours);
+  buildPicker(mEl, 60, 2, pickerMins);
+
+  hState = initPickerState(hEl, 24, pickerHours);
+  mState = initPickerState(mEl, 60, pickerMins);
+
+  attachPickerEvents(document.getElementById('picker-hours'), hState, 2);
+  attachPickerEvents(document.getElementById('picker-mins'), mState, 2);
+}
+
+document.getElementById('open-picker').addEventListener('click', openPicker);
+
+document.getElementById('picker-done').addEventListener('click', () => {
+  pickerHours = hState.current;
+  pickerMins = mState.current;
+  if (pickerHours === 0 && pickerMins === 0) pickerMins = 1;
+  updateTimeLabel();
+  document.getElementById('picker-modal').classList.remove('open');
+});
+
+document.getElementById('picker-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('picker-modal')) {
+    pickerHours = hState.current;
+    pickerMins = mState.current;
+    if (pickerHours === 0 && pickerMins === 0) pickerMins = 1;
+    updateTimeLabel();
+    document.getElementById('picker-modal').classList.remove('open');
+  }
+});
+
+function updateTimeLabel() {
+  const h = pickerHours, m = pickerMins;
+  let label = '';
+  if (h > 0) label += `${h}時間`;
+  if (m > 0 || h === 0) label += `${m}分`;
+  document.getElementById('time-label').textContent = label;
+}
+
+// ── Default messages ───────────────────────────────────
+const DEFAULT_MESSAGES = [
+  '頑張れ自分、あと少し！',
+  '今の時間が未来を変える',
+  '1歩ずつで大丈夫',
+  '今日の努力は明日の自信',
+  'ここが踏ん張りどころ',
+  '集中が最大の武器だ',
+];
+
+// ── Task CRUD ──────────────────────────────────────────
+function addTask() {
+  const input = document.getElementById('task-input');
+  const msgInput = document.getElementById('message-input');
+  const name = input.value.trim();
+  if (!name) { input.focus(); return; }
+  const totalSecs = pickerHours * 3600 + pickerMins * 60;
+  const task = {
+    id: Date.now().toString(),
+    name,
+    message: msgInput.value.trim(),
+    hours: pickerHours,
+    mins: pickerMins,
+    totalSecs,
+    done: false,
+    completedAt: null,
+  };
+  tasks.unshift(task);
+  saveTasksToLS();
+  input.value = '';
+  msgInput.value = '';
+  document.getElementById('message-count').textContent = '';
+  renderTasks();
+}
+
+document.getElementById('message-input').addEventListener('input', () => {
+  const len = document.getElementById('message-input').value.length;
+  const counter = document.getElementById('message-count');
+  if (len === 0) {
+    counter.textContent = '';
+    counter.classList.remove('near-limit');
+  } else {
+    counter.textContent = `${len}/25`;
+    counter.classList.toggle('near-limit', len >= 20);
+  }
+});
+
+document.getElementById('btn-add').addEventListener('click', addTask);
+document.getElementById('task-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTask();
+});
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  saveTasksToLS();
+  renderTasks();
+}
+
+function toggleDone(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  t.done = !t.done;
+  t.completedAt = t.done ? Date.now() : null;
+  saveTasksToLS();
+  renderTasks();
+}
+
+function startTask(id) {
+  const t = tasks.find(t => t.id === id);
+  if (!t) return;
+  timer.taskId = id;
+  timer.totalSecs = t.totalSecs;
+  timer.remainSecs = t.totalSecs;
+  timer.running = true;
+
+  const msg = t.message || DEFAULT_MESSAGES[Math.floor(Math.random() * DEFAULT_MESSAGES.length)];
+  document.getElementById('focus-task-name').textContent = t.name;
+  document.getElementById('focus-message').textContent = msg;
+  document.getElementById('focus-screen').classList.add('active');
+  document.getElementById('btn-pause').textContent = '⏸';
+  document.getElementById('timer-status').textContent = '集中';
+  updateTimerDisplay();
+  clearInterval(timer.interval);
+  timer.interval = setInterval(tick, 1000);
+}
+
+// ── Timer ──────────────────────────────────────────────
+const CIRCUMFERENCE = 2 * Math.PI * 108; // ≈ 678.58
+
+function tick() {
+  if (!timer.running) return;
+  timer.remainSecs--;
+  if (timer.remainSecs <= 0) {
+    timer.remainSecs = 0;
+    clearInterval(timer.interval);
+    updateTimerDisplay();
+    showComplete();
+    return;
+  }
+  updateTimerDisplay();
+}
+
+function updateTimerDisplay() {
+  const s = timer.remainSecs;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  let str;
+  if (h > 0) {
+    str = `${pad2(h)}:${pad2(m)}:${pad2(sec)}`;
+  } else {
+    str = `${pad2(m)}:${pad2(sec)}`;
+  }
+  document.getElementById('timer-display').textContent = str;
+
+  const pct = timer.totalSecs > 0 ? timer.remainSecs / timer.totalSecs : 0;
+  const offset = CIRCUMFERENCE * (1 - pct);
+  document.getElementById('ring-fg').style.strokeDashoffset = offset;
+}
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+document.getElementById('btn-pause').addEventListener('click', () => {
+  timer.running = !timer.running;
+  const btn = document.getElementById('btn-pause');
+  const st = document.getElementById('timer-status');
+  if (timer.running) {
+    btn.textContent = '⏸';
+    st.textContent = '集中';
+  } else {
+    btn.textContent = '▶';
+    st.textContent = '一時停止';
+  }
+});
+
+document.getElementById('btn-stop').addEventListener('click', () => {
+  clearInterval(timer.interval);
+  timer.running = false;
+  timer.taskId = null;
+  document.getElementById('focus-screen').classList.remove('active');
+});
+
+// ── Completion ─────────────────────────────────────────
+function showComplete() {
+  const t = tasks.find(t => t.id === timer.taskId);
+  clearInterval(timer.interval);
+  document.getElementById('focus-screen').classList.remove('active');
+  const sub = document.getElementById('complete-sub');
+  if (t) {
+    const h = t.hours, m = t.mins;
+    let dur = '';
+    if (h > 0) dur += `${h}時間`;
+    if (m > 0) dur += `${m}分`;
+    sub.textContent = `「${t.name}」を${dur}間\n集中しました！`;
+    t.done = true;
+    t.completedAt = Date.now();
+    saveTasksToLS();
+  }
+  document.getElementById('complete-screen').classList.add('active');
+}
+
+document.getElementById('btn-complete-ok').addEventListener('click', () => {
+  document.getElementById('complete-screen').classList.remove('active');
+  timer.taskId = null;
+  renderTasks();
+});
+
+// ── Render ─────────────────────────────────────────────
+function formatDuration(h, m) {
+  let s = '';
+  if (h > 0) s += `${h}時間`;
+  if (m > 0 || h === 0) s += `${m}分`;
+  return s;
+}
+
+function renderTasks() {
+  const list = document.getElementById('task-list');
+  const active = tasks.filter(t => !t.done);
+  const done = tasks.filter(t => t.done);
+
+  if (tasks.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📋</div>
+        <p>タスクがありません<br>下のフォームから追加してください</p>
+      </div>`;
+    updateHeaderSub(0, 0);
+    return;
+  }
+
+  let html = '';
+
+  if (active.length > 0) {
+    html += `<div class="section-label">やること (${active.length})</div>`;
+    active.forEach(t => {
+      html += taskCardHTML(t);
+    });
+  }
+
+  if (done.length > 0) {
+    html += `<div class="section-label" style="margin-top:12px">完了 (${done.length})</div>`;
+    done.forEach(t => {
+      html += taskCardHTML(t);
+    });
+  }
+
+  list.innerHTML = html;
+
+  // Bind events
+  list.querySelectorAll('.task-check').forEach(el => {
+    el.addEventListener('click', () => toggleDone(el.dataset.id));
+  });
+  list.querySelectorAll('.btn-play').forEach(el => {
+    el.addEventListener('click', () => startTask(el.dataset.id));
+  });
+  list.querySelectorAll('.btn-del').forEach(el => {
+    el.addEventListener('click', () => deleteTask(el.dataset.id));
+  });
+
+  updateHeaderSub(active.length, done.length);
+}
+
+function taskCardHTML(t) {
+  const doneClass = t.done ? 'done' : '';
+  const checkClass = t.done ? 'checked' : '';
+  const playDisabled = t.done ? 'style="opacity:0.3;pointer-events:none"' : '';
+  return `
+    <div class="task-card ${doneClass}">
+      <div class="task-check ${checkClass}" data-id="${t.id}"></div>
+      <div class="task-info">
+        <div class="task-name">${escapeHtml(t.name)}</div>
+        <div class="task-duration">⏱ ${formatDuration(t.hours, t.mins)}</div>
+      </div>
+      <div class="task-actions">
+        <button class="btn-icon play btn-play" data-id="${t.id}" ${playDisabled}>▶</button>
+        <button class="btn-icon del btn-del" data-id="${t.id}">✕</button>
+      </div>
+    </div>`;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function updateHeaderSub(active, done) {
+  const el = document.getElementById('header-sub');
+  if (active === 0 && done === 0) {
+    el.textContent = '今日も集中しよう';
+  } else if (active === 0) {
+    el.textContent = `全${done}件 完了！お疲れ様でした 🎉`;
+  } else {
+    el.textContent = `残り${active}件 / 完了${done}件`;
+  }
+}
+
+// ── Init ───────────────────────────────────────────────
+updateTimeLabel();
+renderTasks();
+
+// ── Service Worker ─────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./focus-sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
